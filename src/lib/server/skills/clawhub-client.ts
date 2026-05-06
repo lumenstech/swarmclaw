@@ -77,10 +77,19 @@ function mapRawToSkill(raw: ClawHubRawItem): ClawHubSkill {
   }
 }
 
+function joinScopedSlug(parts: string[], startIdx: number): string | null {
+  const head = parts[startIdx]
+  if (!head) return null
+  if (head.startsWith('@') && parts[startIdx + 1]) {
+    return `${head}/${parts[startIdx + 1]}`
+  }
+  return head
+}
+
 function extractClawHubSlug(rawUrl: string): string | null {
   try {
     const parsed = new URL(rawUrl)
-    const parts = parsed.pathname.split('/').filter(Boolean)
+    const parts = parsed.pathname.split('/').filter(Boolean).map((p) => decodeURIComponent(p))
 
     if (parsed.hostname === 'wry-manatee-359.convex.site') {
       const slug = parsed.searchParams.get('slug')
@@ -88,7 +97,12 @@ function extractClawHubSlug(rawUrl: string): string | null {
     }
 
     if (!parsed.hostname.endsWith('clawhub.ai')) return null
-    if (parts[0] === 'skills' && parts[1]) return parts[1]
+    if ((parts[0] === 'skills' || parts[0] === 'plugins' || parts[0] === 'extensions') && parts[1]) {
+      return joinScopedSlug(parts, 1)
+    }
+    if (parts[0]?.startsWith('@') && parts[1]) {
+      return `${parts[0]}/${parts[1]}`
+    }
     if (parts.length >= 2) return parts[1]
     return null
   } catch {

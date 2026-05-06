@@ -1641,8 +1641,11 @@ function extractClawHubSlug(value: string | null | undefined) {
   if (!value) return null
   try {
     const parsed = new URL(value)
-    const parts = parsed.pathname.split('/').filter(Boolean)
-    if (parts[0] !== 'skills' || !parts[1]) return null
+    const parts = parsed.pathname.split('/').filter(Boolean).map((p) => decodeURIComponent(p))
+    const head = parts[0]
+    if (head !== 'skills' && head !== 'plugins' && head !== 'extensions') return null
+    if (!parts[1]) return null
+    if (parts[1].startsWith('@') && parts[2]) return `${parts[1]}/${parts[2]}`
     return parts[1]
   } catch {
     return null

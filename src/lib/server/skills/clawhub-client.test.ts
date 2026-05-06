@@ -223,6 +223,56 @@ describe('fetchSkillContent', () => {
     assert.equal(requestedUrl, 'https://wry-manatee-359.convex.site/api/v1/download?slug=palaia')
   })
 
+  it('derives a scoped slug from a /plugins/@scope/name URL', async () => {
+    const JSZip = (await import('jszip')).default
+    const archive = new JSZip()
+    archive.file('README.md', '# WhatsApp Plugin')
+    const zipBuffer = new Uint8Array(await archive.generateAsync({ type: 'nodebuffer' }))
+    let requestedUrl = ''
+
+    mockFetch(async (input: RequestInfo | URL) => {
+      requestedUrl = String(input)
+      return new Response(zipBuffer, {
+        status: 200,
+        headers: { 'content-type': 'application/zip' },
+      })
+    })
+
+    const { fetchSkillContent } = await import('@/lib/server/skills/clawhub-client')
+    const result = await fetchSkillContent('https://clawhub.ai/plugins/@openclaw/whatsapp')
+
+    assert.equal(result, '# WhatsApp Plugin')
+    assert.equal(
+      requestedUrl,
+      `https://wry-manatee-359.convex.site/api/v1/download?slug=${encodeURIComponent('@openclaw/whatsapp')}`,
+    )
+  })
+
+  it('derives a scoped slug from a percent-encoded /plugins URL', async () => {
+    const JSZip = (await import('jszip')).default
+    const archive = new JSZip()
+    archive.file('SKILL.md', '# WhatsApp Plugin (encoded)')
+    const zipBuffer = new Uint8Array(await archive.generateAsync({ type: 'nodebuffer' }))
+    let requestedUrl = ''
+
+    mockFetch(async (input: RequestInfo | URL) => {
+      requestedUrl = String(input)
+      return new Response(zipBuffer, {
+        status: 200,
+        headers: { 'content-type': 'application/zip' },
+      })
+    })
+
+    const { fetchSkillContent } = await import('@/lib/server/skills/clawhub-client')
+    const result = await fetchSkillContent('https://clawhub.ai/plugins/%40openclaw%2Fwhatsapp')
+
+    assert.equal(result, '# WhatsApp Plugin (encoded)')
+    assert.equal(
+      requestedUrl,
+      `https://wry-manatee-359.convex.site/api/v1/download?slug=${encodeURIComponent('@openclaw/whatsapp')}`,
+    )
+  })
+
   it('throws on non-200 response', async () => {
     mockFetch(async () => {
       return new Response('Server Error', { status: 500 })
